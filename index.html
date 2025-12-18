@@ -1,0 +1,778 @@
+import React, { useState } from 'react';
+import { ShoppingCart, Search, User, Heart, X, TrendingUp, Star, Package, DollarSign, Upload, Sparkles, CreditCard, Lock, Check, Home, ShoppingBag, Shirt, Watch, Headphones, Palette, Gift, Filter, Smartphone, Wallet, Building2, ArrowRight, Store, Edit, Trash2, Eye } from 'lucide-react';
+
+const LuxuryMarketplace = () => {
+  const [activeSection, setActiveSection] = useState('home');
+  const [cart, setCart] = useState([]);
+  const [favorites, setFavorites] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Tous');
+  const [showPayment, setShowPayment] = useState(false);
+  const [paymentStep, setPaymentStep] = useState(1);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('');
+  
+  // Produits de la plateforme LUXORA (Vos produits exclusifs)
+  const [platformProducts, setPlatformProducts] = useState([]);
+  const [newPlatformProduct, setNewPlatformProduct] = useState({
+    name: '', basePrice: '', category: 'Mode', description: '', images: []
+  });
+  
+  // Produits des utilisateurs (Marketplace publique)
+  const [userProducts, setUserProducts] = useState([]);
+  const [newUserProduct, setNewUserProduct] = useState({
+    name: '', basePrice: '', category: 'Mode', description: '', images: []
+  });
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [productToDelete, setProductToDelete] = useState(null);
+
+  const categoryIcons = {
+    'Tous': Home, 'Mode': Shirt, 'Accessoires': Watch,
+    'Électronique': Headphones, 'Beauté': Sparkles,
+    'Art': Palette, 'Cadeaux': Gift, 'Maison': Home, 'Sport': TrendingUp
+  };
+
+  const paymentMethods = [
+    { id: 'carte', name: 'Carte Bancaire', icon: CreditCard, description: 'Visa, Mastercard', available: true },
+    { id: 'd17', name: 'D17', icon: CreditCard, description: 'Paiement instantané', available: true },
+    { id: 'sobflous', name: 'Sobflous', icon: Smartphone, description: 'Mobile payment', available: true },
+    { id: 'flouci', name: 'Flouci', icon: Smartphone, description: 'Paiement mobile', available: true },
+    { id: 'virbank', name: 'Virement Bancaire', icon: Building2, description: 'Transfert direct', available: true },
+    { id: 'espece', name: 'Paiement à la livraison', icon: Wallet, description: 'Cash à réception', available: true }
+  ];
+
+  const allProducts = [...platformProducts, ...userProducts];
+  const cartTotal = cart.reduce((sum, item) => sum + item.displayPrice, 0);
+
+  const filteredProducts = allProducts.filter(p => 
+    (selectedCategory === 'Tous' || p.category === selectedCategory) &&
+    (p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+     p.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  const addToCart = (product) => {
+    setCart([...cart, product]);
+    const notification = document.createElement('div');
+    notification.className = 'fixed top-24 right-6 bg-green-500 text-white px-6 py-3 rounded-full shadow-xl z-50 animate-bounce';
+    notification.textContent = '✓ Produit ajouté au panier';
+    document.body.appendChild(notification);
+    setTimeout(() => notification.remove(), 2000);
+  };
+
+  const toggleFavorite = (id) => {
+    setFavorites(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+  };
+
+  // Gestion produits plateforme (Admin LUXORA)
+  const handlePublishPlatformProduct = () => {
+    if (!newPlatformProduct.name || !newPlatformProduct.basePrice || !newPlatformProduct.description) {
+      alert('Veuillez remplir tous les champs obligatoires');
+      return;
+    }
+
+    const displayPrice = Math.round(parseFloat(newPlatformProduct.basePrice) * 1.10 * 1000) / 1000;
+    
+    const product = {
+      id: Date.now(),
+      name: newPlatformProduct.name,
+      basePrice: parseFloat(newPlatformProduct.basePrice),
+      displayPrice: displayPrice,
+      category: newPlatformProduct.category,
+      description: newPlatformProduct.description,
+      image: newPlatformProduct.images[0] || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500',
+      seller: 'LUXORA Officiel',
+      rating: 5.0,
+      reviews: 0,
+      featured: true,
+      isPlatformProduct: true
+    };
+
+    setPlatformProducts([...platformProducts, product]);
+    setNewPlatformProduct({ name: '', basePrice: '', category: 'Mode', description: '', images: [] });
+    alert('✓ Produit LUXORA publié avec succès !');
+  };
+
+  const deletePlatformProduct = (id) => {
+    if (window.confirm('Supprimer ce produit LUXORA ?')) {
+      setPlatformProducts(platformProducts.filter(p => p.id !== id));
+    }
+  };
+
+  const deleteUserProduct = (id) => {
+    if (window.confirm('Supprimer ce produit ?')) {
+      setUserProducts(userProducts.filter(p => p.id !== id));
+    }
+  };
+
+  const deleteProductFromBoutique = (product) => {
+    setProductToDelete(product);
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDelete = () => {
+    if (productToDelete) {
+      if (productToDelete.isPlatformProduct) {
+        setPlatformProducts(platformProducts.filter(p => p.id !== productToDelete.id));
+      } else {
+        setUserProducts(userProducts.filter(p => p.id !== productToDelete.id));
+      }
+    }
+    setShowDeleteConfirm(false);
+    setProductToDelete(null);
+  };
+
+  // Gestion produits utilisateurs
+  const handlePublishUserProduct = () => {
+    if (!newUserProduct.name || !newUserProduct.basePrice || !newUserProduct.description) {
+      alert('Veuillez remplir tous les champs obligatoires');
+      return;
+    }
+
+    const displayPrice = Math.round(parseFloat(newUserProduct.basePrice) * 1.10 * 1000) / 1000;
+    
+    const product = {
+      id: Date.now(),
+      name: newUserProduct.name,
+      basePrice: parseFloat(newUserProduct.basePrice),
+      displayPrice: displayPrice,
+      category: newUserProduct.category,
+      description: newUserProduct.description,
+      image: newUserProduct.images[0] || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500',
+      seller: 'Vendeur Indépendant',
+      rating: 5.0,
+      reviews: 0,
+      featured: false,
+      isPlatformProduct: false
+    };
+
+    setUserProducts([...userProducts, product]);
+    setNewUserProduct({ name: '', basePrice: '', category: 'Mode', description: '', images: [] });
+    alert('✓ Produit publié avec succès !');
+    setActiveSection('boutique');
+  };
+
+  const handleImageUpload = (e, isplatform) => {
+    const files = Array.from(e.target.files);
+    const imageUrls = files.map(file => URL.createObjectURL(file));
+    if (isplatform) {
+      setNewPlatformProduct({...newPlatformProduct, images: [...newPlatformProduct.images, ...imageUrls]});
+    } else {
+      setNewUserProduct({...newUserProduct, images: [...newUserProduct.images, ...imageUrls]});
+    }
+  };
+
+  const PaymentModal = () => (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        {paymentStep === 1 && (
+          <div className="p-8">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-3xl font-bold text-slate-800">Paiement Sécurisé</h2>
+              <button onClick={() => setShowPayment(false)} className="p-2 hover:bg-slate-100 rounded-full">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl p-6 mb-6">
+              <div className="flex justify-between items-center mb-4">
+                <span className="text-lg font-semibold text-slate-700">Total à payer</span>
+                <span className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                  {cartTotal.toFixed(3)} TND
+                </span>
+              </div>
+              <div className="flex items-center space-x-2 text-sm text-slate-600">
+                <Lock className="w-4 h-4 text-green-600" />
+                <span>Paiement 100% sécurisé et crypté</span>
+              </div>
+            </div>
+
+            <div className="space-y-3 mb-6">
+              <p className="font-semibold text-slate-700 mb-3">Choisissez votre méthode de paiement :</p>
+              {paymentMethods.map((method) => (
+                <button
+                  key={method.id}
+                  onClick={() => setSelectedPaymentMethod(method.id)}
+                  className={`w-full p-4 border-2 rounded-xl transition-all flex items-center justify-between group ${
+                    selectedPaymentMethod === method.id ? 'border-purple-600 bg-purple-50' : 'border-slate-200 hover:border-purple-300'
+                  }`}
+                >
+                  <div className="flex items-center space-x-3">
+                    <div className={`p-2 rounded-lg ${selectedPaymentMethod === method.id ? 'bg-purple-600' : 'bg-slate-100'}`}>
+                      <method.icon className={`w-6 h-6 ${selectedPaymentMethod === method.id ? 'text-white' : 'text-slate-600'}`} />
+                    </div>
+                    <div className="text-left">
+                      <p className="font-semibold text-slate-800">{method.name}</p>
+                      <p className="text-sm text-slate-500">{method.description}</p>
+                    </div>
+                  </div>
+                  {selectedPaymentMethod === method.id && <Check className="w-6 h-6 text-purple-600" />}
+                </button>
+              ))}
+            </div>
+
+            {selectedPaymentMethod === 'carte' && (
+              <div className="space-y-4 mb-6 p-4 bg-slate-50 rounded-xl">
+                <input type="text" placeholder="Numéro de carte" className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none" />
+                <div className="grid grid-cols-2 gap-4">
+                  <input type="text" placeholder="MM/AA" className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none" />
+                  <input type="text" placeholder="CVV" className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none" />
+                </div>
+              </div>
+            )}
+
+            <button 
+              onClick={() => setPaymentStep(2)}
+              disabled={!selectedPaymentMethod}
+              className={`w-full py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center space-x-2 ${
+                selectedPaymentMethod ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:shadow-2xl' : 'bg-slate-300 text-slate-500 cursor-not-allowed'
+              }`}
+            >
+              <span>Confirmer le paiement</span>
+              <ArrowRight className="w-5 h-5" />
+            </button>
+          </div>
+        )}
+
+        {paymentStep === 2 && (
+          <div className="p-8 text-center">
+            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
+              <Check className="w-12 h-12 text-green-600" />
+            </div>
+            <h2 className="text-3xl font-bold text-slate-800 mb-4">Commande Confirmée !</h2>
+            <p className="text-slate-600 mb-8">Vous recevrez un email de confirmation</p>
+            <button 
+              onClick={() => {
+                setCart([]);
+                setShowPayment(false);
+                setPaymentStep(1);
+                setSelectedPaymentMethod('');
+                setActiveSection('home');
+              }}
+              className="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-full font-bold hover:scale-105 transition-all"
+            >
+              Retour à l'accueil
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const DeleteConfirmModal = () => (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl max-w-md w-full p-8">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Trash2 className="w-8 h-8 text-red-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-800 mb-2">Supprimer ce produit ?</h2>
+          <p className="text-slate-600 mb-6">Cette action est irréversible</p>
+          
+          {productToDelete && (
+            <div className="bg-slate-50 rounded-xl p-4 mb-6 text-left">
+              <p className="font-semibold text-slate-800">{productToDelete.name}</p>
+              <p className="text-sm text-slate-500">{productToDelete.category}</p>
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <button 
+              onClick={() => {
+                setShowDeleteConfirm(false);
+                setProductToDelete(null);
+              }}
+              className="flex-1 py-3 border-2 border-slate-300 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-all"
+            >
+              Annuler
+            </button>
+            <button 
+              onClick={confirmDelete}
+              className="flex-1 py-3 bg-gradient-to-r from-red-600 to-red-500 text-white rounded-xl font-bold hover:shadow-xl transition-all"
+            >
+              Supprimer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
+      <nav className="fixed top-0 w-full z-40 bg-white shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <div onClick={() => setActiveSection('home')} className="flex items-center space-x-2 cursor-pointer group">
+              <Sparkles className="w-8 h-8 text-purple-600 group-hover:rotate-12 transition-transform" />
+              <span className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">LUXORA</span>
+            </div>
+
+            <div className="hidden md:flex items-center space-x-6">
+              <button onClick={() => setActiveSection('home')} className="text-slate-700 hover:text-purple-600 font-medium transition-colors">Accueil</button>
+              <button onClick={() => setActiveSection('boutique')} className="text-slate-700 hover:text-purple-600 font-medium transition-colors">Boutique</button>
+              <button onClick={() => setActiveSection('admin-products')} className="text-slate-700 hover:text-purple-600 font-medium transition-colors flex items-center space-x-1">
+                <Store className="w-4 h-4" />
+                <span>Nos Produits</span>
+              </button>
+              <button onClick={() => setActiveSection('vendre')} className="text-slate-700 hover:text-purple-600 font-medium transition-colors">Vendre</button>
+            </div>
+
+            <div className="flex-1 max-w-xl hidden lg:block">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Rechercher..."
+                  className="w-full px-5 py-3 pl-12 bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-200 rounded-full focus:border-purple-500 focus:outline-none transition-all"
+                />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-600" />
+                {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2"><X className="w-5 h-5 text-slate-400" /></button>}
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              <button onClick={() => setActiveSection('favoris')} className="relative p-2 hover:bg-purple-50 rounded-full transition-all">
+                <Heart className={`w-5 h-5 ${favorites.length > 0 ? 'fill-pink-500 text-pink-500' : 'text-slate-700'}`} />
+                {favorites.length > 0 && <span className="absolute -top-1 -right-1 w-5 h-5 bg-pink-500 text-white text-xs rounded-full flex items-center justify-center font-bold">{favorites.length}</span>}
+              </button>
+              
+              <button onClick={() => setActiveSection('panier')} className="relative p-2 hover:bg-purple-50 rounded-full transition-all">
+                <ShoppingCart className="w-5 h-5 text-slate-700" />
+                {cart.length > 0 && <span className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs rounded-full flex items-center justify-center font-bold">{cart.length}</span>}
+              </button>
+              
+              <button className="hidden md:flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-full hover:shadow-xl transition-all">
+                <User className="w-4 h-4" />
+                <span>Compte</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {activeSection === 'home' && (
+        <div className="pt-24 pb-16 px-4">
+          <div className="max-w-7xl mx-auto">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-purple-600 via-pink-600 to-blue-600 p-12 mb-12">
+              <div className="relative z-10 max-w-3xl">
+                <h1 className="text-5xl md:text-7xl font-bold text-white mb-6">Bienvenue sur LUXORA</h1>
+                <p className="text-xl text-white/90 mb-8">Marketplace tunisienne premium. Découvrez nos produits exclusifs et ceux de notre communauté.</p>
+                <div className="flex gap-4 flex-wrap">
+                  <button onClick={() => setActiveSection('boutique')} className="px-8 py-4 bg-white text-purple-600 rounded-full font-bold hover:scale-105 transition-all shadow-2xl">
+                    Explorer
+                  </button>
+                  <button onClick={() => setActiveSection('admin-products')} className="px-8 py-4 bg-white/10 backdrop-blur-xl text-white rounded-full font-bold hover:bg-white/20 border-2 border-white/50 transition-all">
+                    Nos Produits LUXORA
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <h2 className="text-3xl font-bold text-slate-800 mb-6">Catégories</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-12">
+              {Object.keys(categoryIcons).map((cat) => {
+                const Icon = categoryIcons[cat];
+                return (
+                  <button key={cat} onClick={() => { setSelectedCategory(cat); setActiveSection('boutique'); }} className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all hover:scale-105">
+                    <div className="w-12 h-12 mx-auto mb-3 bg-gradient-to-br from-purple-100 to-pink-100 rounded-xl flex items-center justify-center">
+                      <Icon className="w-6 h-6 text-purple-600" />
+                    </div>
+                    <p className="font-bold text-sm text-slate-800 text-center">{cat}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { icon: Package, label: 'Produits', value: allProducts.length },
+                { icon: Store, label: 'LUXORA', value: platformProducts.length },
+                { icon: User, label: 'Communauté', value: userProducts.length },
+                { icon: Star, label: 'Satisfaction', value: '100%' }
+              ].map((stat, i) => (
+                <div key={i} className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all">
+                  <stat.icon className="w-8 h-8 text-purple-600 mb-3" />
+                  <div className="text-3xl font-bold text-slate-800">{stat.value}</div>
+                  <div className="text-sm text-slate-600">{stat.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADMIN - Gestion Produits LUXORA */}
+      {activeSection === 'admin-products' && (
+        <div className="pt-24 pb-16 px-4">
+          <div className="max-w-7xl mx-auto">
+            <div className="bg-gradient-to-r from-purple-600 to-pink-600 rounded-3xl p-8 mb-8 text-white">
+              <div className="flex items-center space-x-3 mb-4">
+                <Store className="w-10 h-10" />
+                <div>
+                  <h2 className="text-4xl font-bold">Gestion Produits LUXORA</h2>
+                  <p className="text-white/90">Vos produits officiels de la plateforme</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Formulaire ajout produit LUXORA */}
+              <div className="bg-white rounded-3xl shadow-2xl p-8">
+                <h3 className="text-2xl font-bold text-slate-800 mb-6 flex items-center space-x-2">
+                  <Upload className="w-6 h-6 text-purple-600" />
+                  <span>Ajouter un Produit LUXORA</span>
+                </h3>
+                
+                <div className="space-y-4">
+                  <input 
+                    type="text" 
+                    value={newPlatformProduct.name}
+                    onChange={(e) => setNewPlatformProduct({...newPlatformProduct, name: e.target.value})}
+                    placeholder="Nom du produit" 
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none" 
+                  />
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <input 
+                        type="number" 
+                        step="0.001"
+                        value={newPlatformProduct.basePrice}
+                        onChange={(e) => setNewPlatformProduct({...newPlatformProduct, basePrice: e.target.value})}
+                        placeholder="Prix (TND)" 
+                        className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none" 
+                      />
+                      {newPlatformProduct.basePrice && (
+                        <p className="text-xs text-purple-600 font-semibold mt-1">
+                          Prix client: {(parseFloat(newPlatformProduct.basePrice) * 1.10).toFixed(3)} TND
+                        </p>
+                      )}
+                    </div>
+                    <select 
+                      value={newPlatformProduct.category}
+                      onChange={(e) => setNewPlatformProduct({...newPlatformProduct, category: e.target.value})}
+                      className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none"
+                    >
+                      {Object.keys(categoryIcons).filter(c => c !== 'Tous').map(cat => <option key={cat}>{cat}</option>)}
+                    </select>
+                  </div>
+
+                  <textarea 
+                    rows="3" 
+                    value={newPlatformProduct.description}
+                    onChange={(e) => setNewPlatformProduct({...newPlatformProduct, description: e.target.value})}
+                    placeholder="Description" 
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none resize-none"
+                  ></textarea>
+
+                  <input 
+                    type="file" 
+                    multiple 
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, true)}
+                    className="hidden" 
+                    id="platformImageUpload"
+                  />
+                  <label 
+                    htmlFor="platformImageUpload"
+                    className="block border-2 border-dashed border-purple-300 rounded-xl p-8 text-center hover:border-purple-500 hover:bg-purple-50 transition-all cursor-pointer"
+                  >
+                    <Upload className="w-10 h-10 text-purple-400 mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-slate-700">Ajouter des photos</p>
+                  </label>
+
+                  <button 
+                    onClick={handlePublishPlatformProduct}
+                    className="w-full py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl font-bold hover:shadow-2xl transition-all"
+                  >
+                    Publier sur LUXORA
+                  </button>
+                </div>
+              </div>
+
+              {/* Liste produits LUXORA */}
+              <div className="bg-white rounded-3xl shadow-2xl p-8">
+                <h3 className="text-2xl font-bold text-slate-800 mb-6 flex items-center justify-between">
+                  <span className="flex items-center space-x-2">
+                    <Eye className="w-6 h-6 text-purple-600" />
+                    <span>Produits LUXORA ({platformProducts.length})</span>
+                  </span>
+                </h3>
+                
+                <div className="space-y-4 max-h-96 overflow-y-auto">
+                  {platformProducts.length === 0 ? (
+                    <div className="text-center py-12 text-slate-500">
+                      <Package className="w-16 h-16 mx-auto mb-4 text-slate-300" />
+                      <p>Aucun produit LUXORA</p>
+                    </div>
+                  ) : (
+                    platformProducts.map((product) => (
+                      <div key={product.id} className="border-2 border-slate-200 rounded-xl p-4 hover:border-purple-300 transition-all">
+                        <div className="flex items-center gap-4">
+                          <img src={product.image} alt={product.name} className="w-20 h-20 object-cover rounded-lg" />
+                          <div className="flex-1">
+                            <h4 className="font-bold text-slate-800">{product.name}</h4>
+                            <p className="text-sm text-slate-600">{product.category}</p>
+                            <p className="text-lg font-bold text-purple-600">{product.displayPrice.toFixed(3)} TND</p>
+                          </div>
+                          <button 
+                            onClick={() => deletePlatformProduct(product.id)}
+                            className="p-2 hover:bg-red-50 rounded-full transition-all"
+                          >
+                            <Trash2 className="w-5 h-5 text-red-500" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'boutique' && (
+        <div className="pt-24 pb-16 px-4">
+          <div className="max-w-7xl mx-auto">
+            <h2 className="text-4xl font-bold text-slate-800 mb-8">Tous les Produits</h2>
+
+            <div className="bg-white rounded-2xl shadow-lg p-4 mb-8">
+              <div className="flex flex-wrap gap-3">
+                {Object.keys(categoryIcons).map((cat) => {
+                  const Icon = categoryIcons[cat];
+                  return (
+                    <button key={cat} onClick={() => setSelectedCategory(cat)} className={`flex items-center space-x-2 px-4 py-2 rounded-xl font-medium transition-all ${selectedCategory === cat ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                      <Icon className="w-4 h-4" /><span>{cat}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {filteredProducts.length === 0 ? (
+              <div className="text-center py-20 bg-white rounded-3xl shadow-lg">
+                <Package className="w-24 h-24 text-slate-300 mx-auto mb-6" />
+                <h3 className="text-2xl font-bold text-slate-800 mb-4">Aucun produit disponible</h3>
+                <div className="flex gap-4 justify-center">
+                  <button onClick={() => setActiveSection('admin-products')} className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-full font-bold">
+                    Ajouter Produit LUXORA
+                  </button>
+                  <button onClick={() => setActiveSection('vendre')} className="px-6 py-3 border-2 border-purple-600 text-purple-600 rounded-full font-bold">
+                    Vendre sur la marketplace
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredProducts.map((product) => (
+                  <div key={product.id} className="bg-white rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition-all hover:scale-105 group relative">
+                    <div className="relative h-64">
+                      <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                      {product.isPlatformProduct && (
+                        <div className="absolute top-4 left-4 px-3 py-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold rounded-full flex items-center space-x-1">
+                          <Store className="w-3 h-3" /><span>LUXORA</span>
+                        </div>
+                      )}
+                      <div className="absolute top-4 right-4 flex gap-2">
+                        <button onClick={() => toggleFavorite(product.id)} className="p-2 bg-white/95 rounded-full shadow-lg hover:scale-110 transition-all">
+                          <Heart className={`w-5 h-5 ${favorites.includes(product.id) ? 'fill-pink-500 text-pink-500' : 'text-slate-600'}`} />
+                        </button>
+                        <button 
+                          onClick={() => deleteProductFromBoutique(product)} 
+                          className="p-2 bg-white/95 rounded-full shadow-lg hover:scale-110 transition-all opacity-0 group-hover:opacity-100"
+                        >
+                          <Trash2 className="w-5 h-5 text-red-500" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="p-5">
+                      <span className="text-xs font-bold text-purple-600 uppercase bg-purple-50 px-2 py-1 rounded">{product.category}</span>
+                      <h3 className="text-lg font-bold text-slate-800 mt-2 mb-1">{product.name}</h3>
+                      <p className="text-xs text-slate-500 mb-3 line-clamp-2">{product.description}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">{product.displayPrice.toFixed(3)} TND</span>
+                        <button onClick={() => addToCart(product)} className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-full font-bold hover:shadow-xl transition-all">
+                          <ShoppingCart className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'vendre' && (
+        <div className="pt-24 pb-16 px-4">
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-12">
+              <h2 className="text-5xl font-bold text-slate-800 mb-4">Vendez sur LUXORA</h2>
+              <p className="text-xl text-slate-600">Rejoignez notre marketplace - Commission de 10%</p>
+            </div>
+
+            <div className="bg-white rounded-3xl shadow-2xl p-8">
+              <div className="space-y-6">
+                <input 
+                  type="text" 
+                  value={newUserProduct.name}
+                  onChange={(e) => setNewUserProduct({...newUserProduct, name: e.target.value})}
+                  placeholder="Nom du produit" 
+                  className="w-full px-5 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none" 
+                />
+                
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <input 
+                      type="number" 
+                      step="0.001"
+                      value={newUserProduct.basePrice}
+                      onChange={(e) => setNewUserProduct({...newUserProduct, basePrice: e.target.value})}
+                      placeholder="Votre prix (TND)" 
+                      className="w-full px-5 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none" 
+                    />
+                    <p className="text-xs text-slate-500 mt-1">Ce que vous recevrez</p>
+                    {newUserProduct.basePrice && (
+                      <p className="text-xs text-purple-600 font-semibold mt-1">
+                        Prix client: {(parseFloat(newUserProduct.basePrice) * 1.10).toFixed(3)} TND
+                      </p>
+                    )}
+                  </div>
+                  <select 
+                    value={newUserProduct.category}
+                    onChange={(e) => setNewUserProduct({...newUserProduct, category: e.target.value})}
+                    className="w-full px-5 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none"
+                  >
+                    {Object.keys(categoryIcons).filter(c => c !== 'Tous').map(cat => <option key={cat}>{cat}</option>)}
+                  </select>
+                </div>
+
+                <textarea 
+                  rows="4" 
+                  value={newUserProduct.description}
+                  onChange={(e) => setNewUserProduct({...newUserProduct, description: e.target.value})}
+                  placeholder="Description détaillée..." 
+                  className="w-full px-5 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-600 focus:outline-none resize-none"
+                ></textarea>
+
+                <input 
+                  type="file" 
+                  multiple 
+                  accept="image/*"
+                  onChange={(e) => handleImageUpload(e, false)}
+                  className="hidden" 
+                  id="userImageUpload"
+                />
+                <label 
+                  htmlFor="userImageUpload"
+                  className="block border-3 border-dashed border-purple-300 rounded-2xl p-12 text-center hover:border-purple-500 hover:bg-purple-50 transition-all cursor-pointer"
+                >
+                  <Upload className="w-16 h-16 text-purple-400 mx-auto mb-4" />
+                  <p className="text-lg font-semibold text-slate-700 mb-2">Ajouter des photos</p>
+                  <p className="text-sm text-slate-500">PNG, JPG jusqu'à 10MB</p>
+                </label>
+                {newUserProduct.images.length > 0 && (
+                  <div className="grid grid-cols-4 gap-2">
+                    {newUserProduct.images.map((img, i) => (
+                      <img key={i} src={img} alt="Preview" className="w-full h-20 object-cover rounded-lg" />
+                    ))}
+                  </div>
+                )}
+
+                <button 
+                  onClick={handlePublishUserProduct}
+                  className="w-full py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl font-bold text-lg hover:shadow-2xl transition-all"
+                >
+                  Publier sur la marketplace
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'panier' && (
+        <div className="pt-24 pb-16 px-4">
+          <div className="max-w-4xl mx-auto">
+            <h2 className="text-4xl font-bold text-slate-800 mb-8">Mon Panier</h2>
+            
+            {cart.length === 0 ? (
+              <div className="bg-white rounded-3xl shadow-xl p-16 text-center">
+                <ShoppingCart className="w-24 h-24 text-slate-300 mx-auto mb-6" />
+                <p className="text-2xl font-semibold text-slate-800 mb-4">Votre panier est vide</p>
+                <button onClick={() => setActiveSection('boutique')} className="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-full font-semibold hover:shadow-xl transition-all">Découvrir les produits</button>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {cart.map((item, i) => (
+                  <div key={i} className="bg-white rounded-2xl shadow-lg p-6 flex items-center gap-4">
+                    <img src={item.image} alt={item.name} className="w-24 h-24 object-cover rounded-xl" />
+                    <div className="flex-1">
+                      <h3 className="text-xl font-bold text-slate-800">{item.name}</h3>
+                      <p className="text-sm text-slate-600">{item.seller}</p>
+                    </div>
+                    <div className="text-2xl font-bold text-slate-800">{item.displayPrice.toFixed(3)} TND</div>
+                    <button onClick={() => setCart(cart.filter((_, idx) => idx !== i))} className="p-2 hover:bg-red-50 rounded-full">
+                      <X className="w-5 h-5 text-red-500" />
+                    </button>
+                  </div>
+                ))}
+
+                <div className="bg-gradient-to-br from-purple-600 to-pink-600 rounded-2xl shadow-2xl p-8 text-white">
+                  <div className="flex justify-between items-center mb-6">
+                    <span className="text-2xl font-semibold">Total</span>
+                    <span className="text-4xl font-bold">{cartTotal.toFixed(3)} TND</span>
+                  </div>
+                  <button onClick={() => setShowPayment(true)} className="w-full py-4 bg-white text-purple-600 rounded-xl font-bold text-lg hover:scale-105 transition-all flex items-center justify-center space-x-2">
+                    <CreditCard className="w-5 h-5" />
+                    <span>Procéder au paiement</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'favoris' && (
+        <div className="pt-24 pb-16 px-4">
+          <div className="max-w-7xl mx-auto">
+            <h2 className="text-4xl font-bold text-slate-800 mb-8">Mes Favoris</h2>
+            {favorites.length === 0 ? (
+              <div className="bg-white rounded-3xl shadow-xl p-16 text-center">
+                <Heart className="w-24 h-24 text-slate-300 mx-auto mb-6" />
+                <p className="text-2xl font-semibold text-slate-800">Aucun favori</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {allProducts.filter(p => favorites.includes(p.id)).map((product) => (
+                  <div key={product.id} className="bg-white rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition-all">
+                    <div className="relative h-64">
+                      <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                      <button onClick={() => toggleFavorite(product.id)} className="absolute top-4 right-4 p-2 bg-white rounded-full">
+                        <Heart className="w-5 h-5 fill-pink-500 text-pink-500" />
+                      </button>
+                    </div>
+                    <div className="p-5">
+                      <h3 className="text-lg font-bold text-slate-800 mb-3">{product.name}</h3>
+                      <div className="flex items-center justify-between">
+                        <span className="text-2xl font-bold text-purple-600">{product.displayPrice.toFixed(3)} TND</span>
+                        <button onClick={() => addToCart(product)} className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-full font-bold">+</button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showPayment && <PaymentModal />}
+    </div>
+  );
+};
+
+export default LuxuryMarketplace;
